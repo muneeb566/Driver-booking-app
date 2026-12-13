@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { DriverProfile, PublicConfig, User } from '@app/shared';
-import { PhoneOtpForm, useLiveEvents, useLoad, useToken } from '@app/web';
+import { GoogleSignIn, PhoneOtpForm, useLiveEvents, useLoad, useToken } from '@app/web';
 import { api } from './api';
 import { EarningsScreen } from './screens/Earnings';
 import { HomeScreen } from './screens/Home';
@@ -20,28 +20,43 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home');
   useLiveEvents(token, ['driver:status'], () => me.reload());
 
+  if (!config.data) return <div className="center muted">{config.error ?? 'Loading…'}</div>;
+
   if (!token) {
     return (
       <div className="app">
         <div className="center">
           <h1>Drive with us</h1>
-          <p className="muted">Sign in with your mobile number to start earning.</p>
-          <div className="card" style={{ width: '100%', textAlign: 'left' }}>
-            <PhoneOtpForm
-              submitLabel="Sign in"
-              onSend={(phone) => api.post('/api/auth/driver/otp', { phone })}
-              onVerify={async (phone, code) => {
-                const r = await api.post<{ token: string }>('/api/auth/driver/verify', { phone, code });
-                api.setToken(r.token);
-              }}
-            />
-          </div>
+          <p className="muted">Sign in with your Google account to start earning.</p>
+          <GoogleSignIn api={api} role="driver" config={config.data} />
         </div>
       </div>
     );
   }
 
-  if (!me.data || !config.data) return <div className="center muted">{me.error ?? config.error ?? 'Loading…'}</div>;
+  if (!me.data) return <div className="center muted">{me.error ?? 'Loading…'}</div>;
+
+  if (!me.data.user.phoneVerified) {
+    return (
+      <div className="app">
+        <div className="card stack">
+          <h1>Verify your mobile number</h1>
+          <p className="muted">Customers and our team will call you on this number.</p>
+          <PhoneOtpForm
+            onSend={(phone) => api.post('/api/me/phone/otp', { phone })}
+            onVerify={async (phone, code) => {
+              await api.post('/api/me/phone/verify', { phone, code });
+              await me.reload();
+            }}
+          />
+        </div>
+        <button className="link" onClick={() => api.setToken(null)}>
+          Sign out
+        </button>
+      </div>
+    );
+  }
+
   const { driver } = me.data;
 
   const signOut = (

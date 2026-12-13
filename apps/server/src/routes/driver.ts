@@ -4,7 +4,7 @@ import { pipeline } from 'node:stream/promises';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { DRIVER_DOC_TYPES, type DriverDocType, type DriverProfile, type DriverStatus } from '@app/shared';
-import { requireRole } from '../auth.ts';
+import { loadUser, requireRole } from '../auth.ts';
 import type { Ctx } from '../context.ts';
 import { badRequest, conflict, forbidden } from '../errors.ts';
 import {
@@ -126,6 +126,7 @@ export function driverRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post('/api/driver/submit', { preHandler: driver }, async (req) => {
     assertEditable(ctx, req.actor.id);
     const p = driverProfile(ctx, req.actor.id);
+    if (!loadUser(ctx, req.actor.id).phoneVerified) throw badRequest('Verify your phone number first');
     if (!p.licenseNumber) throw badRequest('Fill in your profile first');
     const missing = DRIVER_DOC_TYPES.filter((t) => !p.documents.some((d) => d.docType === t));
     if (missing.length) throw badRequest(`Missing documents: ${missing.join(', ')}`);

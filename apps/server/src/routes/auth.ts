@@ -14,7 +14,10 @@ const phoneSchema = z.string().transform((v, c) => {
   return p ?? '';
 });
 
-function findOrCreateGoogleUser(ctx: Ctx, role: 'customer' | 'admin', sub: string, email: string, name: string | null) {
+type GoogleRole = 'customer' | 'driver' | 'admin';
+const googleRole = z.enum(['customer', 'driver', 'admin']);
+
+function findOrCreateGoogleUser(ctx: Ctx, role: GoogleRole, sub: string, email: string, name: string | null) {
   if (role === 'admin' && !ctx.config.adminEmails.includes(email.toLowerCase())) {
     throw forbidden('This Google account is not an admin');
   }
@@ -23,10 +26,14 @@ function findOrCreateGoogleUser(ctx: Ctx, role: 'customer' | 'admin', sub: strin
     ctx.db.run('UPDATE users SET email = $email WHERE id = $id', { email, id: existing.id });
     return existing.id;
   }
-  return ctx.db.run(
-    'INSERT INTO users (role, name, email, google_sub, created_at) VALUES ($role, $name, $email, $sub, $now)',
-    { role, name, email, sub, now: Date.now() },
-  ).lastId;
+  return ctx.db.tx(() => {
+    const { lastId } = ctx.db.run(
+      'INSERT INTO users (role, name, email, google_sub, created_at) VALUES ($role, $name, $email, $sub, $now)',
+      { role, name, email, sub, now: Date.now() },
+    );
+    if (role === 'driver') ctx.db.run('INSERT INTO drivers (user_id) VALUES ($id)', { id: lastId });
+    return lastId;
+  });
 }
 
 async function session(ctx: Ctx, id: number, role: Role) {
@@ -37,7 +44,7 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx) {
   const google = ctx.config.googleClientId ? new OAuth2Client(ctx.config.googleClientId) : null;
 
   app.post('/api/auth/google', async (req) => {
-    const body = z.object({ credential: z.string(), role: z.enum(['customer', 'admin']) }).parse(req.body);
+    const body = z.object({ credential: z.string(), role: googleRole }).parse(req.body);
     if (!google) throw new HttpError(503, 'Google sign-in is not configured');
     const ticket = await google
       .verifyIdToken({ idToken: body.credential, audience: ctx.config.googleClientId! })
@@ -54,37 +61,10 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post('/api/auth/dev-login', async (req) => {
     if (!ctx.config.devMode) throw notFound();
     const body = z
-      .object({ role: z.enum(['customer', 'admin']), email: z.string().email(), name: z.string().min(1) })
+      .object({ role: googleRole, email: z.string().email(), name: z.string().min(1) })
       .parse(req.body);
     const id = findOrCreateGoogleUser(ctx, body.role, `dev:${body.email}`, body.email, body.name);
     return session(ctx, id, body.role);
-  });
-
-  // Drivers sign in with phone + OTP.
-  app.post('/api/auth/driver/otp', async (req) => {
-    const { phone } = z.object({ phone: phoneSchema }).parse(req.body);
-    const devCode = await sendOtp(ctx, 'driver_login', phone);
-    return { sent: true, devCode };
-  });
-
-  app.post('/api/auth/driver/verify', async (req) => {
-    const { phone, code } = z.object({ phone: phoneSchema, code: z.string().length(6) }).parse(req.body);
-    verifyOtp(ctx, 'driver_login', phone, code);
-    const id = ctx.db.tx(() => {
-      const existing = ctx.db.get<{ id: number }>(
-        "SELECT id FROM users WHERE phone = $phone AND role = 'driver' AND phone_verified_at IS NOT NULL",
-        { phone },
-      );
-      if (existing) return existing.id;
-      const now = Date.now();
-      const { lastId } = ctx.db.run(
-        "INSERT INTO users (role, phone, phone_verified_at, created_at) VALUES ('driver', $phone, $now, $now)",
-        { phone, now },
-      );
-      ctx.db.run('INSERT INTO drivers (user_id) VALUES ($id)', { id: lastId });
-      return lastId;
-    });
-    return session(ctx, id, 'driver');
   });
 
   const anyUser = requireRole(ctx, 'customer', 'driver', 'admin');
@@ -100,21 +80,22 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx) {
     return { user: loadUser(ctx, req.actor.id) };
   });
 
-  // Customers (who sign in with Google) verify a phone number before their first booking.
-  const customer = requireRole(ctx, 'customer');
+  // Customers and drivers sign in with Google, then verify a phone number
+  // (customers before their first booking, drivers before onboarding).
+  const phoneUser = requireRole(ctx, 'customer', 'driver');
 
-  app.post('/api/me/phone/otp', { preHandler: customer }, async (req) => {
+  app.post('/api/me/phone/otp', { preHandler: phoneUser }, async (req) => {
     const { phone } = z.object({ phone: phoneSchema }).parse(req.body);
     const devCode = await sendOtp(ctx, 'verify_phone', phone);
     return { sent: true, devCode };
   });
 
-  app.post('/api/me/phone/verify', { preHandler: customer }, async (req) => {
+  app.post('/api/me/phone/verify', { preHandler: phoneUser }, async (req) => {
     const { phone, code } = z.object({ phone: phoneSchema, code: z.string().length(6) }).parse(req.body);
     verifyOtp(ctx, 'verify_phone', phone, code);
     const taken = ctx.db.get(
-      "SELECT 1 FROM users WHERE phone = $phone AND role = 'customer' AND phone_verified_at IS NOT NULL AND id != $id",
-      { phone, id: req.actor.id },
+      "SELECT 1 FROM users WHERE phone = $phone AND role = $role AND phone_verified_at IS NOT NULL AND id != $id",
+      { phone, role: req.actor.role, id: req.actor.id },
     );
     if (taken) throw conflict('This number is linked to another account');
     ctx.db.run('UPDATE users SET phone = $phone, phone_verified_at = $now WHERE id = $id', {

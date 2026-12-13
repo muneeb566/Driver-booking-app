@@ -4,11 +4,17 @@ import type { Api } from './api';
 import { ErrorText, GoogleButton } from './components';
 import { useAction } from './hooks';
 
-/** Google sign-in for customers and admins, with a dev-only fallback when DEV_MODE is on. */
-export function GoogleSignIn({ api, role, config }: { api: Api; role: 'customer' | 'admin'; config: PublicConfig }) {
+const DEV_DEFAULTS = {
+  customer: { email: 'customer@example.com', name: 'Test Customer' },
+  driver: { email: 'driver@example.com', name: 'Test Driver' },
+  admin: { email: 'admin@example.com', name: 'Ops Admin' },
+};
+
+/** Google sign-in for customers, drivers and admins, with a dev-only fallback when DEV_MODE is on. */
+export function GoogleSignIn({ api, role, config }: { api: Api; role: 'customer' | 'driver' | 'admin'; config: PublicConfig }) {
   const { busy, error, run } = useAction();
-  const [email, setEmail] = useState(role === 'admin' ? 'admin@example.com' : 'customer@example.com');
-  const [name, setName] = useState(role === 'admin' ? 'Ops Admin' : 'Test Customer');
+  const [email, setEmail] = useState(DEV_DEFAULTS[role].email);
+  const [name, setName] = useState(DEV_DEFAULTS[role].name);
 
   const signIn = (path: string, body: unknown) =>
     run(async () => {

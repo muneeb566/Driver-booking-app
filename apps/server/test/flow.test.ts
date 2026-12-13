@@ -57,8 +57,9 @@ async function upload(token: string, docType: string) {
 }
 
 async function signUpDriver(phone: string, name: string, adminToken: string): Promise<string> {
-  const { devCode } = await call('POST', '/api/auth/driver/otp', undefined, { phone });
-  const { token } = await call('POST', '/api/auth/driver/verify', undefined, { phone, code: devCode });
+  const { token } = await call('POST', '/api/auth/dev-login', undefined, { role: 'driver', email: `${phone}@example.com`, name });
+  const { devCode } = await call('POST', '/api/me/phone/otp', token, { phone });
+  await call('POST', '/api/me/phone/verify', token, { phone, code: devCode });
   await call('PUT', '/api/driver/profile', token, {
     name,
     licenseNumber: 'KA0120200012345',

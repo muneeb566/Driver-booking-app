@@ -6,7 +6,7 @@ const TTL_MS = 5 * 60_000;
 const RESEND_MS = 30_000;
 const MAX_ATTEMPTS = 5;
 
-type Purpose = 'driver_login' | 'verify_phone';
+type Purpose = 'verify_phone';
 
 function hash(ctx: Ctx, code: string) {
   return createHmac('sha256', ctx.config.jwtSecret).update(code).digest('hex');

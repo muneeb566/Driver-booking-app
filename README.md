@@ -27,7 +27,7 @@ npm run dev:admin
 
 With `DEV_MODE=true` and no Google/Razorpay/SMS keys you can run the whole flow:
 
-1. **Driver** (5174): sign in with any mobile number. The OTP appears on screen (and in the server log). Fill in the profile, upload 4 documents, submit.
+1. **Driver** (5174): dev login (or Google), then verify a mobile number. The OTP appears on screen (and in the server log). Fill in the profile, upload 4 documents, submit.
 2. **Ops** (5175): use the dev login, then go to Drivers → pending → Approve.
 3. **Driver**: Go online (allow location).
 4. **Customer** (5173): dev login, verify phone (OTP on screen), add a car, then book. The location has to be inside Bengaluru. When testing from elsewhere, use your browser's DevTools → Sensors to set a Bengaluru location.
