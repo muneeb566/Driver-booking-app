@@ -1,0 +1,3 @@
+# Keep Unix line endings for files that run on the Linux server.
+*.sh text eol=lf
+deploy/* text eol=lf

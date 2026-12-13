@@ -8,7 +8,8 @@ Type=simple
 User=driverbooking
 WorkingDirectory=/opt/driver-booking/app
 EnvironmentFile=/opt/driver-booking/app/.env
-ExecStart=/usr/bin/npm start -w @app/server
+ExecStart=/opt/driver-booking/app/node_modules/.bin/tsx apps/server/src/index.ts
+Environment=NODE_ENV=production
 Restart=always
 RestartSec=3
 # Hardening
