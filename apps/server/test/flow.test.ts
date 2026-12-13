@@ -31,7 +31,7 @@ async function call<T = any>(method: string, url: string, token?: string, body?:
   const res = await app.inject({
     method: method as 'GET',
     url,
-    headers: token ? { authorization: `Bearer ${token}` } : {},
+    headers: token ? { 'x-session-token': token } : {},
     ...(body !== undefined ? { payload: body as object } : {}),
   });
   assert.equal(res.statusCode, expect, `${method} ${url} -> ${res.statusCode}: ${res.body}`);

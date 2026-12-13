@@ -34,9 +34,14 @@ export async function verifyToken(ctx: Ctx, token: string): Promise<Actor> {
 /** preHandler factory: requires a valid token for one of the given roles. */
 export function requireRole(ctx: Ctx, ...roles: Role[]) {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
+    // Browsers send the session in X-Session-Token so the Authorization header stays free
+    // for HTTP basic auth in front of a test server. Bearer tokens are accepted too.
     const header = req.headers.authorization;
-    if (!header?.startsWith('Bearer ')) throw unauthorized();
-    const actor = await verifyToken(ctx, header.slice(7));
+    const sessionHeader = req.headers['x-session-token'];
+    const token =
+      (typeof sessionHeader === 'string' && sessionHeader) || (header?.startsWith('Bearer ') ? header.slice(7) : null);
+    if (!token) throw unauthorized();
+    const actor = await verifyToken(ctx, token);
     if (!roles.includes(actor.role)) throw forbidden();
     const exists = ctx.db.get('SELECT 1 FROM users WHERE id = $id AND role = $role', { id: actor.id, role: actor.role });
     if (!exists) throw unauthorized();

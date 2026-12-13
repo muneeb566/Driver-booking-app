@@ -24,7 +24,7 @@ export function createApi(appName: 'customer' | 'driver' | 'admin') {
 
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {};
-    if (token) headers.authorization = `Bearer ${token}`;
+    if (token) headers['x-session-token'] = token;
     let payload: BodyInit | undefined;
     if (body instanceof FormData) payload = body;
     else if (body !== undefined) {
@@ -51,7 +51,7 @@ export function createApi(appName: 'customer' | 'driver' | 'admin') {
     del: <T>(path: string) => request<T>('DELETE', path),
     /** Fetches a protected file (e.g. a driver document) as an object URL. */
     async blobUrl(path: string): Promise<string> {
-      const res = await fetch(path, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+      const res = await fetch(path, { headers: token ? { 'x-session-token': token } : {} });
       if (!res.ok) throw new ApiError(res.status, 'Could not load file');
       return URL.createObjectURL(await res.blob());
     },
