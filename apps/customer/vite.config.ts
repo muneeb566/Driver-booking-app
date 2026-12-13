@@ -8,6 +8,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      // Offline caching is off while the test server sits behind basic auth: browsers don't send
+      // basic-auth credentials when a service worker installs, so updates could never install.
+      // This build removes any service worker already installed. Set it to false at launch.
+      selfDestroying: true,
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {

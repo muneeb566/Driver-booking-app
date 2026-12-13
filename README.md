@@ -112,6 +112,7 @@ OAuth client.
 - [ ] GST registration and invoices, if applicable
 - [ ] Real app icons (`node scripts/make-icons.mjs` only makes placeholders)
 - [ ] Off-site backups running (Litestream) and a tested restore
+- [ ] Turn offline caching back on: `selfDestroying: false` in the customer and driver `vite.config.ts`, once the test password is removed
 
 ## Next iterations (not built yet)
 
