@@ -1,0 +1,43 @@
+# /etc/caddy/Caddyfile. Replace example.com with your domain and point the three
+# DNS A records at the VPS. Caddy fetches and renews HTTPS certificates automatically.
+
+(api) {
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+	handle /socket.io/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+}
+
+(spa) {
+	encode zstd gzip
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	header /sw.js Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}
+
+app.example.com {
+	import api
+	handle {
+		root * /opt/driver-booking/app/apps/customer/dist
+		import spa
+	}
+}
+
+driver.example.com {
+	import api
+	handle {
+		root * /opt/driver-booking/app/apps/driver/dist
+		import spa
+	}
+}
+
+ops.example.com {
+	import api
+	handle {
+		root * /opt/driver-booking/app/apps/admin/dist
+		import spa
+	}
+}

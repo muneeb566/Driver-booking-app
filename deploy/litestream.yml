@@ -1,0 +1,13 @@
+# /etc/litestream.yml: continuously replicates the SQLite database to S3-compatible storage
+# (Backblaze B2, Cloudflare R2, AWS S3). Restore with:
+#   litestream restore -o /opt/driver-booking/data/app.db s3://BUCKET/app.db
+dbs:
+  - path: /opt/driver-booking/data/app.db
+    replicas:
+      - type: s3
+        bucket: YOUR_BUCKET
+        path: app.db
+        endpoint: https://s3.REGION.backblazeb2.com
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        retention: 720h

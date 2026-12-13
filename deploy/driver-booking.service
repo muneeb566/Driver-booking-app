@@ -1,0 +1,22 @@
+# /etc/systemd/system/driver-booking.service
+[Unit]
+Description=Driver Booking API
+After=network.target
+
+[Service]
+Type=simple
+User=driverbooking
+WorkingDirectory=/opt/driver-booking/app
+EnvironmentFile=/opt/driver-booking/app/.env
+ExecStart=/usr/bin/npm start -w @app/server
+Restart=always
+RestartSec=3
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/driver-booking/data
+
+[Install]
+WantedBy=multi-user.target

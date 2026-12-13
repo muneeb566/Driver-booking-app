@@ -1,0 +1,26 @@
+{
+  "name": "driver-booking",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true});console.log('Local database and uploads deleted.')\"",
+    "dev:server": "npm run dev -w @app/server",
+    "dev:customer": "npm run dev -w @app/customer",
+    "dev:driver": "npm run dev -w @app/driver",
+    "dev:admin": "npm run dev -w @app/admin",
+    "build": "npm run build -w @app/customer -w @app/driver -w @app/admin",
+    "typecheck": "tsc -p packages/shared && tsc -p packages/web && tsc -p apps/server && tsc -p apps/customer && tsc -p apps/driver && tsc -p apps/admin",
+    "test": "npm test -w @app/server"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
