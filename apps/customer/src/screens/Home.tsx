@@ -19,6 +19,7 @@ import {
   openRazorpay,
   OtpDisplay,
   Stars,
+  track,
   useAction,
   useLiveEvents,
   useLoad,
@@ -99,6 +100,7 @@ function BookForm({ config, onBooked, goToCars }: { config: PublicConfig; onBook
             pickupNotes: notes || null,
             estimatedHours: hours,
           });
+          track('booking_requested', { estimated_hours: hours });
           onBooked();
         });
       }}
@@ -212,6 +214,7 @@ function ActiveBooking({ booking: b, config, user, onChange }: { booking: Bookin
         });
         await api.post(`/api/bookings/${b.id}/payment/verify`, result);
       }
+      track('payment_completed', { booking_id: b.id, amount_inr: order.amountPaise / 100, simulated: order.fake });
       onChange();
     });
 

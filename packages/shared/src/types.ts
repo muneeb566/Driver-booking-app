@@ -118,6 +118,8 @@ export interface Booking {
 
 export interface PublicConfig {
   googleClientId: string | null;
+  /** Product analytics; null when POSTHOG_KEY is not set. */
+  posthog: { key: string; host: string } | null;
   razorpayKeyId: string | null;
   devMode: boolean;
   serviceArea: { name: string; lat: number; lng: number; radiusKm: number };

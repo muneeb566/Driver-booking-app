@@ -19,6 +19,7 @@ const config: Config = {
   devMode: true,
   jwtSecret: 'test-secret-test-secret-test-secret',
   googleClientId: null,
+  posthog: null,
   adminEmails: ['ops@example.com'],
   razorpay: { keyId: null, keySecret: null, webhookSecret: 'whsec_test' },
   sms: { provider: 'console', msg91AuthKey: null, msg91TemplateId: null },

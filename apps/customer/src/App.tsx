@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { PublicConfig, User } from '@app/shared';
-import { GoogleSignIn, PhoneOtpForm, useLoad, useToken } from '@app/web';
+import { GoogleSignIn, PhoneOtpForm, useAnalytics, useLoad, useToken } from '@app/web';
 import { api } from './api';
 import { AccountScreen } from './screens/Account';
 import { CarsScreen } from './screens/Cars';
@@ -14,6 +14,7 @@ export function App() {
   const config = useLoad(() => api.get<PublicConfig>('/api/config'), []);
   const me = useLoad(async () => (token ? (await api.get<{ user: User }>('/api/me')).user : null), [token]);
   const [tab, setTab] = useState<Tab>('home');
+  useAnalytics('customer', config.data, token ? me.data : null);
 
   if (!config.data) {
     return <div className="center">{config.error ? <p className="error">{config.error}</p> : <p className="muted">Loading…</p>}</div>;

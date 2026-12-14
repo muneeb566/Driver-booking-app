@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CAR_TYPES, type Car, type CarType, type Transmission } from '@app/shared';
-import { Card, ErrorText, useAction, useLoad } from '@app/web';
+import { Card, ErrorText, track, useAction, useLoad } from '@app/web';
 import { api } from '../api';
 
 export function CarsScreen() {
@@ -41,6 +41,7 @@ export function CarsScreen() {
           e.preventDefault();
           add.run(async () => {
             await api.post('/api/cars', form);
+            track('car_added');
             setForm({ ...form, make: '', model: '', regNumber: '' });
             await cars.reload();
           });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { PublicConfig, User } from '@app/shared';
-import { GoogleSignIn, useLoad, useToken } from '@app/web';
+import { GoogleSignIn, useAnalytics, useLoad, useToken } from '@app/web';
 import { api } from './api';
 import { BookingsScreen } from './screens/Bookings';
 import { DriversScreen } from './screens/Drivers';
@@ -22,6 +22,7 @@ export function App() {
   const config = useLoad(() => api.get<PublicConfig>('/api/config'), []);
   const me = useLoad(async () => (token ? (await api.get<{ user: User }>('/api/me')).user : null), [token]);
   const [tab, setTab] = useState<Tab>('live');
+  useAnalytics('admin', config.data, token ? me.data : null);
 
   if (!config.data) return <div className="center muted">{config.error ?? 'Loading…'}</div>;
 

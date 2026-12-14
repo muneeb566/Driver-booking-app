@@ -9,7 +9,7 @@ import {
   type Booking,
   type PublicConfig,
 } from '@app/shared';
-import { Card, ErrorText, FareTable, formatElapsed, getPosition, useAction, useLiveEvents, useLoad, useNow } from '@app/web';
+import { Card, ErrorText, FareTable, formatElapsed, getPosition, track, useAction, useLiveEvents, useLoad, useNow } from '@app/web';
 import { api } from '../api';
 import type { Me } from '../App';
 
@@ -66,6 +66,7 @@ export function HomeScreen({ token, me, config, onProfileChange }: { token: stri
     toggle.run(async () => {
       const loc = next ? (useTest ? DEV_TEST_LOCATION : await getPosition()) : {};
       await api.post('/api/driver/online', { online: next, ...loc });
+      track(next ? 'driver_went_online' : 'driver_went_offline');
       onProfileChange();
     });
 
@@ -150,10 +151,10 @@ function Offer({
       </div>
       <ErrorText error={error} />
       <div className="actions">
-        <button className="primary" style={{ flex: 2 }} disabled={busy} onClick={() => run(async () => (await api.post(`/api/driver/offers/${b.id}/accept`), onChange()))}>
+        <button className="primary" style={{ flex: 2 }} disabled={busy} onClick={() => run(async () => (await api.post(`/api/driver/offers/${b.id}/accept`), track('offer_accepted', { booking_id: b.id }), onChange()))}>
           Accept
         </button>
-        <button style={{ flex: 1 }} disabled={busy} onClick={() => run(async () => (await api.post(`/api/driver/offers/${b.id}/decline`), onChange()))}>
+        <button style={{ flex: 1 }} disabled={busy} onClick={() => run(async () => (await api.post(`/api/driver/offers/${b.id}/decline`), track('offer_declined', { booking_id: b.id }), onChange()))}>
           Decline
         </button>
       </div>
@@ -170,6 +171,7 @@ function ActiveTrip({ booking: b, onChange, onEnded }: { booking: Booking; onCha
     run(async () => {
       const updated = await api.post<Booking>(`/api/driver/bookings/${b.id}/${path}`, body);
       setOtp('');
+      track(`trip_${path}`, { booking_id: b.id });
       after?.(updated);
       onChange();
     });

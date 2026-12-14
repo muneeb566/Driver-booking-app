@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DRIVER_DOC_TYPES, type DriverDocType } from '@app/shared';
-import { Card, ErrorText, useAction } from '@app/web';
+import { Card, ErrorText, track, useAction } from '@app/web';
 import { api } from '../api';
 import type { Me } from '../App';
 
@@ -111,7 +111,7 @@ export function OnboardingScreen({ me, onChange }: { me: Me; onChange: () => voi
         <button
           className="primary big"
           disabled={!ready || submit.busy}
-          onClick={() => submit.run(async () => (await api.post('/api/driver/submit'), onChange()))}
+          onClick={() => submit.run(async () => (await api.post('/api/driver/submit'), track('driver_profile_submitted'), onChange()))}
         >
           Submit
         </button>

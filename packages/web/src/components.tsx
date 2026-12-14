@@ -126,7 +126,7 @@ export function FareTable({ fare, showSplit }: { fare: FareBreakdown; showSplit?
 
 export function OtpDisplay({ label, otp }: { label: string; otp: string }) {
   return (
-    <div className="otp-display">
+    <div className="otp-display ph-no-capture">
       <span>{label}</span>
       <strong>{otp.split('').join(' ')}</strong>
     </div>
@@ -204,7 +204,7 @@ export function PhoneOtpForm({
             autoFocus
             required
           />
-          {devCode && <small className="muted">Dev mode OTP: {devCode}</small>}
+          {devCode && <small className="muted ph-no-capture">Dev mode OTP: {devCode}</small>}
         </label>
       )}
       <ErrorText error={error} />

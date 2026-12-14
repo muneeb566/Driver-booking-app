@@ -24,6 +24,7 @@ export const config = {
   devMode,
   jwtSecret: required('JWT_SECRET', 'dev-only-secret-change-me-dev-only-secret'),
   googleClientId: env.GOOGLE_CLIENT_ID || null,
+  posthog: env.POSTHOG_KEY ? { key: env.POSTHOG_KEY, host: env.POSTHOG_HOST || 'https://us.i.posthog.com' } : null,
   adminEmails: (env.ADMIN_EMAILS ?? '')
     .split(',')
     .map((e) => e.trim().toLowerCase())

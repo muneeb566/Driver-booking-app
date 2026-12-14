@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { DriverProfile, PublicConfig, User } from '@app/shared';
-import { GoogleSignIn, PhoneOtpForm, useLiveEvents, useLoad, useToken } from '@app/web';
+import { GoogleSignIn, PhoneOtpForm, useAnalytics, useLiveEvents, useLoad, useToken } from '@app/web';
 import { api } from './api';
 import { EarningsScreen } from './screens/Earnings';
 import { HomeScreen } from './screens/Home';
@@ -18,6 +18,7 @@ export function App() {
   const config = useLoad(() => api.get<PublicConfig>('/api/config'), []);
   const me = useLoad(async () => (token ? api.get<Me>('/api/me') : null), [token]);
   const [tab, setTab] = useState<Tab>('home');
+  useAnalytics('driver', config.data, token ? me.data?.user : null);
   useLiveEvents(token, ['driver:status'], () => me.reload());
 
   if (!config.data) return <div className="center muted">{config.error ?? 'Loading…'}</div>;

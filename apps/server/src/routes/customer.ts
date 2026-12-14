@@ -36,6 +36,7 @@ const toCar = (r: CarRow): Car => ({
 export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get('/api/config', async (): Promise<PublicConfig> => ({
     googleClientId: ctx.config.googleClientId,
+    posthog: ctx.config.posthog,
     razorpayKeyId: ctx.config.razorpay.keyId,
     devMode: ctx.config.devMode,
     serviceArea: SERVICE_AREA,
